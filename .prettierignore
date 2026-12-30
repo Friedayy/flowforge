@@ -1,0 +1,14 @@
+node_modules/
+.tools/
+.pnpm-store/
+.next/
+out/
+dist/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+.env*
+!.env.example
+*.log
+.DS_Store
+pnpm-lock.yaml

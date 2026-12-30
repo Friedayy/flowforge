@@ -1,0 +1,13 @@
+# Interview preparation
+
+## Phase 0
+
+**Plain English.** One setup command prepares the projects. Each program starts separately, and the same quality checks run across them.
+
+**Technical summary.** A private pnpm workspace links three applications to shared strict TypeScript profiles. Next renders a static App Router route. Node runs the two placeholders. Compose describes local stateful dependencies. Runtime container health remains unverified.
+
+**Thirty-second explanation.** “I separated the web app, API and worker so each has a clear entry point. They share compiler rules, and I test the resolved settings so a local override cannot silently weaken the checks I cover. I verified the page over HTTP and checked the Compose configuration separately. The API and worker are still scaffolds.”
+
+**Resume bullet.** Built a pnpm monorepo with a Next.js development page, two TypeScript entry points, automated foundation checks and loopback-only PostgreSQL and Redis Compose configuration.
+
+Practice the [five questions, follow-ups and exercise](learning/phase-00-foundation.md#interview-practice) aloud. Trace GET / before discussing future architecture.

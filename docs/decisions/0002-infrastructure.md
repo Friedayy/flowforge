@@ -1,0 +1,3 @@
+# 0002 • Local PostgreSQL and Redis in Compose
+
+Accepted in Phase 0. Compared with host installations, Compose documents ports, storage and readiness in one file. A Docker engine costs memory and is optional for frontend development. PostgreSQL 17 uses the data directory mounted in compose.yaml. Redis 7.4 uses append-only persistence and refuses new writes under memory pressure instead of evicting queued jobs when a configured memory limit is reached. Named volumes survive container replacement but do not provide backups. Alpine tags follow patch updates, so later deployment will need reviewed image digests. Loopback publication reduces exposure. Local Redis is for trusted development only.
