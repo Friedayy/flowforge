@@ -4,7 +4,7 @@
 
 **Plain English.** One setup command prepares the projects. Each program starts separately, and the same quality checks run across them.
 
-**Technical summary.** A private pnpm workspace links three applications to shared strict TypeScript profiles. Next renders a static App Router route. Node runs the two placeholders. Compose describes local stateful dependencies. Runtime container health remains unverified.
+**Technical summary.** A private pnpm workspace links three applications to shared strict TypeScript profiles. Next renders a static App Router route. Node runs the two placeholders. Compose describes local stateful dependencies. Both services passed health checks and retained test data across container recreation.
 
 **Thirty-second explanation.** “I separated the web app, API and worker so each has a clear entry point. They share compiler rules, and I test the resolved settings so a local override cannot silently weaken the checks I cover. I verified the page over HTTP and checked the Compose configuration separately. The API and worker are still scaffolds.”
 

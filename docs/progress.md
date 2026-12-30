@@ -2,7 +2,7 @@
 
 ## 2026-12-30 • Phase 0 foundation
 
-Phase 0 implementation complete. Docker runtime verification pending. Stop here until the owner requests Phase 1.
+Phase 0 complete, including Docker runtime and persistence verification. Stop here until the owner requests Phase 1.
 
 ### Environment and decisions
 
@@ -19,9 +19,18 @@ Phase 0 implementation complete. Docker runtime verification pending. Stop here 
 - pnpm dev ran all entry points. Next development and production servers each returned HTTP 200 with the FlowForge heading at /. Inspected Brave captures at 390×844 and 1280×800. First desktop capture timed out, retry succeeded. Test servers stopped.
 - Standalone Compose config with .env.example and an ephemeral password passed. Inspected both parsed host bindings, named mounts and probe definitions. Blank password rejection confirmed. No secrets saved.
 
-### Open checks and debt
+### Infrastructure verification • 2026-12-30
 
-Compose ls failed because /var/run/docker.sock is absent. Startup, runtime health, image availability and volume persistence are unverified. When a Docker engine and plugin are available follow README, then verify persistence across down and up without deleting volumes. Local Redis assumes trusted users. Review image digests before deployment. Extend lint coverage for React hooks, accessibility and relative imports when adding interactive UI and package implementations.
+- The earlier missing Docker socket is resolved. Engine 29.10.2 and Compose 5.8.1 were available on the follow-up run. No system changes were needed.
+- No .env existed. Created it using exclusive creation with a random PostgreSQL password and mode 0600. Confirmed Git ignores it. The first generator used the global Web Crypto object and failed before writing. The successful generator used randomBytes from node:crypto.
+- docker compose config --quiet passed. docker compose up -d --wait started PostgreSQL 17.12 and Redis 7.4.12. Both were healthy before and after recreation. Host loopback clients successfully ran an authenticated SELECT 1 on port 5432 and received PONG on port 6379.
+- Wrote a unique marker into a disposable PostgreSQL table and a Redis key. Both matched before docker compose down and after docker compose up -d --wait. Container IDs changed. The flowforge_pgdata and flowforge_redisdata volumes retained their creation times. This proves persistence across orderly recreation. Crash recovery and backup restoration were outside this check.
+- Dropped only the probe table and deleted only the probe key. PostgreSQL to_regclass returned null and Redis EXISTS returned 0. Both services were left running with their volumes intact.
+- Repeated pnpm verify successfully with pnpm 10.34.10. Formatting, lint, type checking, all six tests and all three builds passed.
+
+### Technical debt
+
+Local Redis assumes trusted users. Review image digests before deployment. Extend lint coverage for React hooks, accessibility and relative imports when adding interactive UI and package implementations.
 
 ### Next step
 
