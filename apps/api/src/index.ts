@@ -1,2 +1,19 @@
-const service: string = 'api';
-console.log(JSON.stringify({ service, phase: 0, status: 'placeholder' }));
+import { pino } from 'pino';
+import { loadConfig, type Config } from './config/env.ts';
+import { startServer } from './server.ts';
+
+function main() {
+  let config: Config;
+  try {
+    config = loadConfig();
+  } catch (error) {
+    pino().fatal(
+      error instanceof Error ? error.message : 'Invalid API configuration',
+    );
+    process.exitCode = 1;
+    return;
+  }
+  startServer(config);
+}
+
+main();

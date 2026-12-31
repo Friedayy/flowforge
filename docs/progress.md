@@ -1,8 +1,29 @@
 # FlowForge progress
 
+## 2026-12-31 • Phase 1 Express foundation
+
+Phase 1 complete. Stop until the owner requests Phase 2.
+
+### Implemented
+
+- Express 5 application factory and Node HTTP listener, strict ESM build, Zod settings, process-only GET /health and GET /api/v1/status. Added defaults to .env.example without editing .env.
+- Server-generated request IDs, selected-field Pino logs, Helmet, explicit origin check, CORS, per-IP limit, bounded JSON parser, consistent errors and guarded shutdown. See [decision 0003](decisions/0003-express-lifecycle.md) and [learning guide](learning/phase-01-backend.md).
+- Root tests now include the API suite. Retired the obsolete assertion that the API must print a placeholder and exit. Retained the worker placeholder test.
+
+### Verification
+
+- Node 26.15.0 and pnpm 10.34.10. Frozen install and pnpm verify passed. Formatting, zero-warning ESLint, all three type checks, 28 tests (5 foundation, 14 HTTP, 7 settings, 2 startup) and all three production builds passed. No database or external services needed.
+- Live requests to source and compiled API on 127.0.0.1:4000 returned 200 for both routes with request IDs. Built web returned 200 with the FlowForge heading on port 3000. Built worker emitted its expected JSON and exited successfully.
+- Manual lifecycle checks held a request open during SIGINT and SIGTERM, sent another signal and completed the body. Both processes drained once and exited 0. A stalled request triggered forced connection closure after about 10.05 seconds and exit 1 as intended. Smoke-test processes stopped. Automated child-process checks cover invalid configuration and EADDRINUSE.
+- Fixed a Zod pipeline input type mismatch by converting digit strings explicitly before range validation. A formatting recheck flagged a chained response call in http.ts. Reformatting that file resolved it.
+
+### Limits and next step
+
+Local single-process rate limits reset on restart. Liveness excludes database and Redis readiness. The manual shutdown checks are outside pnpm verify. Authentication, schemas and worker processing remain pending. On explicit instruction proceed to Phase 2 PostgreSQL and Prisma.
+
 ## 2026-12-30 • Phase 0 foundation
 
-Phase 0 complete, including Docker runtime and persistence verification. Stop here until the owner requests Phase 1.
+Phase 0 complete, including Docker runtime and persistence verification.
 
 ### Environment and decisions
 
@@ -31,7 +52,3 @@ Phase 0 complete, including Docker runtime and persistence verification. Stop he
 ### Technical debt
 
 Local Redis assumes trusted users. Review image digests before deployment. Extend lint coverage for React hooks, accessibility and relative imports when adding interactive UI and package implementations.
-
-### Next step
-
-On explicit instruction, start Phase 1 with the Express API foundation and tests. No HTTP API, worker loop, authentication, database schema, graph execution or AI exists yet.

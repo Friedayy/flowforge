@@ -15,3 +15,15 @@
 - **Modular monolith** organizes one application into modules with explicit responsibilities.
 - **DAG** means directed acyclic graph. Connections have a direction and no path loops back to itself.
 - **Outbox** is a durable table of pending messages recorded alongside a business change.
+- **Application factory** is a function that constructs a configured application when called.
+- **Listener** is a server accepting connections on a network address and port.
+- **Middleware** is a step that can answer a request, pass it on or report an error.
+- **Liveness** means a process can respond. **Readiness** asks whether it can serve its intended workload.
+- **Origin** combines protocol, hostname and port. Two different ports are different origins.
+- **CORS** is a browser protocol controlling which origins may read cross-origin responses.
+- **Preflight** is an OPTIONS request a browser may send to check cross-origin permission.
+- **Request ID** is a value linking one response to its log entries.
+- **Structured logging** stores named fields such as status and duration instead of only free text.
+- **Rate limit** is a budget for requests during a period.
+- **Graceful shutdown** stops accepting new connections while allowing active requests time to finish.
+- **Integration test** exercises multiple components together, such as routing, parsing and error handling.

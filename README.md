@@ -1,6 +1,6 @@
 # FlowForge
 
-Visual workflow automation platform in development. Phase 0 serves a local Next.js landing screen. The API and worker print one JSON message each and exit. No database or provider account is needed to view the page.
+Visual workflow automation platform in development. Phase 1 runs a Next.js landing screen and an Express 5 API on loopback. The worker still prints one placeholder message and exits. The current routes work without Docker or provider credentials.
 
 ## Run from the repository root in Fish
 
@@ -19,6 +19,27 @@ pnpm dev
 ```
 
 Use `pnpm dev:web`, `pnpm dev:api` or `pnpm dev:worker` individually. Run `pnpm format` to rewrite formatting. Run `pnpm verify` to check formatting, lint, types, tests and all three builds. Each step is also available separately as `format:check`, `lint`, `typecheck`, `test` and `build` with pnpm.
+
+## Express API
+
+Start the API alone with `pnpm dev:api`. Use a second Fish terminal for these read-only requests. The first checks process liveness. The second shows the v1 contract and the allowed browser origin. The last returns a JSON 404. Each response has an X-Request-ID header.
+
+```fish
+curl -i http://127.0.0.1:4000/health
+curl -i -H 'Origin: http://127.0.0.1:3000' http://127.0.0.1:4000/api/v1/status
+curl -i http://127.0.0.1:4000/missing
+```
+
+Settings are optional. Shell variables override the root .env, then defaults apply. Leave existing database values intact. Restart after changes. An explicitly empty setting is invalid.
+
+| Setting    | Default               | Accepted values                                 |
+| ---------- | --------------------- | ----------------------------------------------- |
+| NODE_ENV   | development           | development, test, production                   |
+| API_PORT   | 4000                  | Decimal integer 1–65535                         |
+| WEB_ORIGIN | http://127.0.0.1:3000 | One canonical HTTP(S) origin, no trailing slash |
+| LOG_LEVEL  | info                  | trace, debug, info, warn, error, fatal, silent  |
+
+Use `env API_PORT=4100 pnpm dev:api` for a temporary alternate port. Ctrl+C begins a single shutdown with a ten-second deadline. The API has no database checks yet. JSON is limited to 64 KiB and requests reaching the limiter share a per-IP budget of 120 per minute. See the [Phase 1 lesson](docs/learning/phase-01-backend.md) for failure examples.
 
 ## Optional infrastructure
 
