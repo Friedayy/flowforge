@@ -1,8 +1,30 @@
 # FlowForge progress
 
+## 2027-01-01 • Phase 2 database foundation
+
+Phase 2 complete. Stop until the owner requests Phase 3.
+
+### Implemented
+
+- Existing packages/database now owns the Prisma schema, generated ESM client, pg adapter, typed seed, configuration helpers and reviewed migration 20270101000000_foundation. Pinned Prisma CLI, client and adapter 7.10.1 together and pg 8.23.1. See [ADR 0004](decisions/0004-postgresql.md) and [lesson](learning/phase-02-database.md).
+- User, Workflow and WorkflowVersion with restricted relationships, unique version numbers, JSONB envelope checks and an immutable snapshot trigger. No authentication, executions or public workflow routes.
+- GET /ready performs a bounded SELECT 1. The API drains HTTP before disconnecting the client. No Redis readiness claim. Local settings reuse Compose secrets without changing .env.
+
+### Verification
+
+- Initial Git tree clean on main. Compose validated. No Compose containers were present initially. Started only PostgreSQL 17.12, verified health and zero public tables. Restored the original stopped state with both named volumes retained.
+- Node 26.15.0, pnpm 10.34.10, TypeScript 6.0.3 and ESM verified through frozen installation, schema validation, generation, compilation and runtime checks. Prisma preinstall printed a version advisory despite its package engine range accepting Node 26. The package-local config dependency fixed initial generation. Offline diff needed a datasource placeholder before it emitted SQL.
+- Reviewed additive SQL and transactional checks before deployment. Replayed on isolated empty PostgreSQL, deployed to development, confirmed migration status and a completed history record. All three development tables remained empty. Tested optional seed twice in isolation only.
+- pnpm verify passed formatting, lint, four type checks, four builds and 35 tests including all 28 prior tests. pnpm test:db passed 13 isolated tests. pnpm verify:full passed both suites (48 total, zero skipped or failed). Real API connections with valid and invalid credentials, rollback, constraints, snapshot protection, seed repeatability and SIGTERM cleanup exercised.
+- Compiled API returned 200 for readiness before shutdown of PostgreSQL and sanitized 503 afterward. Both Phase 1 routes returned 200 in each state. SIGINT exited cleanly. No API process left running.
+
+### Limitations and next step
+
+A reachable database can still have missing migrations. The JSONB guard checks structure only. Direct URL overrides currently exclude query options and fragments. Plan least-privilege deployment roles, archive policy, pool tuning and migration checks before deployment. Studio UI has not been manually exercised. On explicit instruction, compare the installed Better Auth schema to User and add authentication and authorization in Phase 3.
+
 ## 2026-12-31 • Phase 1 Express foundation
 
-Phase 1 complete. Stop until the owner requests Phase 2.
+Phase 1 complete.
 
 ### Implemented
 
@@ -19,7 +41,7 @@ Phase 1 complete. Stop until the owner requests Phase 2.
 
 ### Limits and next step
 
-Local single-process rate limits reset on restart. Liveness excludes database and Redis readiness. The manual shutdown checks are outside pnpm verify. Authentication, schemas and worker processing remain pending. On explicit instruction proceed to Phase 2 PostgreSQL and Prisma.
+Local single-process rate limits reset on restart. Liveness excludes database and Redis readiness. The manual shutdown checks are outside pnpm verify. Authentication, schemas and worker processing remain pending.
 
 ## 2026-12-30 • Phase 0 foundation
 

@@ -27,3 +27,14 @@
 - **Rate limit** is a budget for requests during a period.
 - **Graceful shutdown** stops accepting new connections while allowing active requests time to finish.
 - **Integration test** exercises multiple components together, such as routing, parsing and error handling.
+- **ORM** translates operations on typed models into database queries.
+- **Primary key** uniquely identifies a row. A **foreign key** requires a referenced row to exist.
+- **Composite uniqueness** prevents duplicate combinations of values across multiple columns.
+- **Referential integrity** keeps relationships valid across inserts, updates and deletes.
+- **Normalization** separates facts so one edit does not have to update copies across many records.
+- **JSONB** is PostgreSQL's binary representation of JSON values.
+- **Migration** is a versioned change to the database, recorded after application.
+- **Database trigger** is a function invoked automatically by a database event.
+- **Transaction** is a unit of work committed together or rolled back.
+- **Connection pool** reuses a bounded set of database connections.
+- **Idempotent seed** leaves the same example data after repeated successful runs.

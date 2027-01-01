@@ -17,11 +17,19 @@
     "lint": "eslint . --max-warnings 0",
     "typecheck": "pnpm -r run typecheck",
     "build": "pnpm -r run build",
-    "test": "node --test tests/*.test.mjs apps/api/tests/*.test.mjs",
-    "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "test": "node --test tests/*.test.mjs apps/api/tests/*.test.mjs packages/database/tests/*.test.mjs",
+    "verify": "pnpm db:validate && pnpm db:generate && pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "infra:check": "docker compose config --quiet",
     "infra:up": "docker compose up -d --wait",
-    "infra:down": "docker compose down"
+    "infra:down": "docker compose down",
+    "db:generate": "pnpm --filter @flowforge/database run generate",
+    "db:validate": "pnpm --filter @flowforge/database run validate",
+    "db:migrate": "pnpm --filter @flowforge/database run migrate",
+    "db:status": "pnpm --filter @flowforge/database run status",
+    "db:studio": "pnpm --filter @flowforge/database run studio",
+    "db:seed": "pnpm --filter @flowforge/database run seed",
+    "test:db": "pnpm db:generate && pnpm --filter @flowforge/database run integration",
+    "verify:full": "pnpm verify && pnpm --filter @flowforge/database run integration"
   },
   "devDependencies": {
     "@types/node": "26.6.12",

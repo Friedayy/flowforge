@@ -38,6 +38,7 @@ export default [
       '**/dist/**',
       '**/next-env.d.ts',
       '.tools/**',
+      'packages/database/src/generated/**',
       '**/coverage/**',
     ],
   },

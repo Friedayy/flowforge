@@ -1,8 +1,12 @@
-import { readFileSync } from 'node:fs';
-import { parseEnv } from 'node:util';
+import {
+  databaseUrl,
+  readEnvironment,
+  validDatabaseUrl,
+} from '@flowforge/database';
 import { z } from 'zod';
 
 const schema = z.object({
+  DATABASE_URL: z.string().refine(validDatabaseUrl).optional(),
   NODE_ENV: z
     .enum(['development', 'test', 'production'])
     .default('development'),
@@ -28,6 +32,7 @@ const schema = z.object({
 export type Config = z.infer<typeof schema>;
 
 const hints = {
+  DATABASE_URL: 'a valid PostgreSQL URL',
   NODE_ENV: 'development, test or production',
   API_PORT: 'integer from 1 to 65535',
   WEB_ORIGIN: 'canonical HTTP(S) origin without a path or trailing slash',
@@ -45,14 +50,7 @@ export function parseConfig(input: NodeJS.ProcessEnv): Config {
 }
 
 export function loadConfig(): Config {
-  let local = {};
-  try {
-    local = parseEnv(
-      readFileSync(new URL('../../../../.env', import.meta.url), 'utf8'),
-    );
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT')
-      throw new Error('Cannot read the root .env file');
-  }
-  return parseConfig({ ...local, ...process.env });
+  const env = readEnvironment();
+  const url = databaseUrl(env);
+  return parseConfig(url ? { ...env, DATABASE_URL: url } : env);
 }

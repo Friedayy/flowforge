@@ -1,6 +1,6 @@
 # Architecture
 
-Phase 1 has three independent entry points in one repository. Web and API listen on loopback. The worker remains a placeholder. The apps share compiler policy via @flowforge/config. Other packages have empty export maps, so they expose no runtime functionality. ESLint restricts selected imports in web and engine. Relative paths can still bypass some boundaries, so review dependencies when adding code.
+Phase 2 has three independent entry points in one repository. Web and API listen on loopback. The worker remains a placeholder. The apps share compiler policy via @flowforge/config. The API also imports @flowforge/database. Remaining packages have empty export maps, so they expose no runtime functionality. ESLint restricts selected imports in web and engine. Relative paths can still bypass some boundaries, so review dependencies when adding code.
 
 | Location              | Responsibility as features arrive                                  |
 | --------------------- | ------------------------------------------------------------------ |
@@ -25,13 +25,49 @@ flowchart LR
   Origin -->|Preflight| Options[204]
   Origin -->|Continue| Limit[IP budget] --> JSON[JSON parser] --> Routes
   Routes --> Health[GET /health]
+  Routes --> Ready[GET /ready] --> PostgreSQL
   Routes --> Status[GET /api/v1/status]
   Routes --> Missing[404]
   JSON -->|Error| Errors[Central error handler]
   Routes -->|Error| Errors
 ```
 
-Health reports only the API process. Both read routes return a data object. Errors include an error code, message and requestId. Logs use route templates and omit headers, bodies, query strings and exception messages. Neither route contacts storage. No application-level authentication or frontend API integration exists yet.
+Health reports only the API process. The health and status routes return a data object. Errors include an error code, message and requestId. Logs use route templates and omit headers, bodies, query strings and exception messages. Neither route contacts storage. No application-level authentication or frontend API integration exists yet.
+
+## Current database foundation
+
+```mermaid
+erDiagram
+  User ||--o{ Workflow : owns
+  Workflow ||--o{ WorkflowVersion : contains
+  User {
+    text id PK
+    text name
+    text email UK
+    boolean emailVerified
+    text image "nullable"
+    timestamptz createdAt
+    timestamptz updatedAt
+  }
+  Workflow {
+    uuid id PK
+    text ownerId FK
+    text name
+    timestamptz createdAt
+    timestamptz updatedAt
+  }
+  WorkflowVersion {
+    uuid id PK
+    uuid workflowId FK "unique with number"
+    int number "positive"
+    jsonb definition
+    timestamptz createdAt
+  }
+```
+
+User maps to the SQL table user. Each edge is one-to-many, with a required parent and zero or more children. WorkflowVersion has a composite unique constraint on workflowId and number. A migration trigger protects snapshots against updates and deletes. See [ADR 0004](decisions/0004-postgresql.md) for index choices and future execution links.
+
+The API server constructs a single database handle when configured. GET /ready receives its check function and performs SELECT 1. A two-second HTTP deadline bounds the response. The pool allows five connections with separate connection and query timeouts. Shutdown drains HTTP, awaits disconnect and keeps the existing ten-second overall deadline. PostgreSQL availability does not imply finished migrations or Redis health.
 
 ## Planned execution path
 

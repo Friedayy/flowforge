@@ -1,3 +1,4 @@
+import { createDatabase } from '@flowforge/database';
 import { createServer } from 'node:http';
 import { pino } from 'pino';
 import { createApp } from './app.ts';
@@ -6,7 +7,10 @@ import { service } from './routes/status.ts';
 
 export function startServer(config: Config) {
   const logger = pino({ level: config.LOG_LEVEL, base: { service } });
-  const server = createServer(createApp(config, logger));
+  const database = config.DATABASE_URL
+    ? createDatabase(config.DATABASE_URL)
+    : undefined;
+  const server = createServer(createApp(config, logger, database?.check));
   let closing = false;
 
   function shutdown(signal: NodeJS.Signals) {
@@ -14,14 +18,21 @@ export function startServer(config: Config) {
     closing = true;
     logger.info({ signal }, 'Draining HTTP connections');
     const deadline = setTimeout(() => {
-      logger.error('HTTP shutdown timed out');
-      process.exitCode = 1;
+      logger.error('Shutdown timed out');
       server.closeAllConnections();
+      process.exit(1);
     }, 10_000);
     deadline.unref();
-    server.close(() => {
-      clearTimeout(deadline);
-      logger.info('HTTP server closed');
+    server.close(async () => {
+      try {
+        await database?.disconnect();
+        logger.info('HTTP server and database closed');
+      } catch {
+        logger.error('Database shutdown failed');
+        process.exitCode = 1;
+      } finally {
+        clearTimeout(deadline);
+      }
     });
   }
 

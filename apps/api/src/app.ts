@@ -5,11 +5,13 @@ import helmet from 'helmet';
 import { pino, type Logger } from 'pino';
 import type { Config } from './config/env.ts';
 import { fail, handleError, logRequests } from './middleware/http.ts';
+import { ready } from './routes/ready.ts';
 import { statusRoutes } from './routes/status.ts';
 
 export function createApp(
   config: Config,
   logger: Logger = pino({ level: config.LOG_LEVEL }),
+  checkDatabase?: () => Promise<void>,
 ) {
   const app = express();
   app.set('env', config.NODE_ENV);
@@ -42,6 +44,7 @@ export function createApp(
     }),
   );
   app.use(express.json({ limit: '64kb', inflate: false }));
+  app.get('/ready', ready(checkDatabase));
   app.use(statusRoutes);
   app.use((_req, res) => fail(res, 404, 'NOT_FOUND', 'Route not found'));
   app.use(handleError);
