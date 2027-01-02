@@ -27,6 +27,6 @@
     "status": "node scripts/cli.mjs status",
     "studio": "node scripts/cli.mjs studio",
     "seed": "node dist/seed.js",
-    "integration": "node --test tests/integration.mjs"
+    "integration": "node --test --test-concurrency=1 tests/integration.mjs tests/upgrade.mjs ../../apps/api/tests/auth.integration.mjs"
   }
 }

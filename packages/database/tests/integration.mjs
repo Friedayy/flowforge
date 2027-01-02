@@ -1,27 +1,15 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:net';
 import { once } from 'node:events';
-import { execFileSync, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import { setTimeout as wait } from 'node:timers/promises';
-import { createDatabase, databaseUrl } from '../dist/index.js';
+import { createDatabase } from '../dist/index.js';
 import { seed } from '../dist/seed.js';
 
-// No caller-provided URL, database name, port or container ID is accepted.
-const name = 'flowforge_test_' + randomUUID().replaceAll('-', '');
-const password = randomUUID() + '@#%/?:+';
-const docker = (...args) =>
-  execFileSync('docker', args, {
-    env: { ...process.env, POSTGRES_PASSWORD: password },
-    encoding: 'utf8',
-    stdio: 'pipe',
-    timeout: 90000,
-  }).trim();
-let container;
-let url;
-let db;
-let client;
+import { isolated } from './isolated.mjs';
+let db, url, password, client, fixtureDb;
 function userData() {
   const id = randomUUID();
   return { id, name: 'Test', email: id + '@example.invalid' };
@@ -32,81 +20,18 @@ const definition = {
 };
 
 before(async () => {
-  container = docker(
-    'run',
-    '--detach',
-    '--tmpfs',
-    '/var/lib/postgresql/data',
-    '--publish',
-    '127.0.0.1::5432',
-    '--env',
-    'POSTGRES_PASSWORD',
-    '--env',
-    'POSTGRES_DB=' + name,
-    'postgres:17-alpine',
-  );
-  assert.match(container, /^[0-9a-f]{64}$/);
-  for (let i = 0; i < 100; i++) {
-    try {
-      docker(
-        'exec',
-        container,
-        'pg_isready',
-        '-h',
-        '127.0.0.1',
-        '-U',
-        'postgres',
-        '-d',
-        name,
-      );
-      break;
-    } catch {
-      await wait(200);
-    }
-  }
-  const port = docker('port', container, '5432/tcp').match(
-    /^127\.0\.0\.1:(\d+)$/,
-  )?.[1];
-  assert.ok(port);
-  url = databaseUrl({
-    POSTGRES_USER: 'postgres',
-    POSTGRES_PASSWORD: password,
-    POSTGRES_DB: name,
-    POSTGRES_PORT: port,
-  });
-  db = createDatabase(url);
-  client = db.client;
-  const [target] =
-    await client.$queryRaw`SELECT current_database() AS name, (SELECT count(*)::int FROM information_schema.tables WHERE table_schema='public') AS tables`;
-  assert.equal(target.name, name);
-  assert.equal(target.tables, 0);
-  for (const action of ['migrate', 'status']) {
-    execFileSync(process.execPath, ['scripts/cli.mjs', action], {
-      env: {
-        PATH: process.env.PATH,
-        HOME: process.env.HOME,
-        DATABASE_URL: url,
-        NODE_ENV: 'test',
-      },
-      timeout: 30000,
-      stdio: 'pipe',
-    });
-  }
+  fixtureDb = await isolated();
+  ({ db, url, password, client } = fixtureDb);
 });
-
-after(async () => {
-  try {
-    await db?.disconnect();
-  } finally {
-    if (container && /^[0-9a-f]{64}$/.test(container))
-      docker('rm', '--force', container);
-  }
-});
+after(async () => fixtureDb?.close());
 
 test('fresh migration applied once and recorded as finished', async () => {
   const rows =
-    await client.$queryRaw`SELECT migration_name FROM _prisma_migrations WHERE finished_at IS NOT NULL`;
-  assert.deepEqual(rows, [{ migration_name: '20270101000000_foundation' }]);
+    await client.$queryRaw`SELECT migration_name FROM _prisma_migrations WHERE finished_at IS NOT NULL ORDER BY migration_name`;
+  assert.deepEqual(rows, [
+    { migration_name: '20270101000000_foundation' },
+    { migration_name: '20270102000000_auth' },
+  ]);
 });
 
 test('client connects and reuses the adapter for probes', async () => {
@@ -313,7 +238,8 @@ test(
           API_PORT: String(port),
           DATABASE_URL: target.href,
           LOG_LEVEL: 'info',
-          WEB_ORIGIN: 'http://127.0.0.1:3000',
+          WEB_ORIGIN: 'https://web.example.invalid',
+          BETTER_AUTH_URL: 'https://api.example.invalid',
         },
         stdio: ['ignore', 'pipe', 'pipe'],
         timeout: 6000,

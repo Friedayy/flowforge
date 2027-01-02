@@ -1,3 +1,5 @@
+import { mountAuth } from './auth/http.ts';
+import type { Auth } from './auth/service.ts';
 import cors from 'cors';
 import express from 'express';
 import { rateLimit } from 'express-rate-limit';
@@ -12,6 +14,7 @@ export function createApp(
   config: Config,
   logger: Logger = pino({ level: config.LOG_LEVEL }),
   checkDatabase?: () => Promise<void>,
+  auth?: Auth,
 ) {
   const app = express();
   app.set('env', config.NODE_ENV);
@@ -26,12 +29,17 @@ export function createApp(
     next();
   });
   app.use(
-    cors({
-      origin: [config.WEB_ORIGIN],
-      methods: ['GET', 'HEAD'],
-      allowedHeaders: ['Content-Type'],
-      exposedHeaders: ['X-Request-ID'],
-    }),
+    cors<express.Request>((req, done) =>
+      done(null, {
+        credentials: true,
+        origin: [config.WEB_ORIGIN],
+        methods: req.path.startsWith('/api/auth/')
+          ? ['GET', 'POST']
+          : ['GET', 'HEAD'],
+        allowedHeaders: ['Content-Type'],
+        exposedHeaders: ['X-Request-ID'],
+      }),
+    ),
   );
   app.use(
     rateLimit({
@@ -43,6 +51,7 @@ export function createApp(
         fail(res, 429, 'RATE_LIMITED', 'Too many requests'),
     }),
   );
+  mountAuth(app, config, auth);
   app.use(express.json({ limit: '64kb', inflate: false }));
   app.get('/ready', ready(checkDatabase));
   app.use(statusRoutes);

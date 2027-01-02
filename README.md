@@ -1,6 +1,6 @@
 # FlowForge
 
-Visual workflow automation platform in development. Phase 2 adds a PostgreSQL and Prisma workspace to the Next.js landing screen and Express 5 API. The worker still prints one placeholder message and exits. Liveness and API status work offline. Readiness requires a PostgreSQL connection.
+Visual workflow automation platform in development. Phase 3 adds Better Auth to the Express API, email sign-in and a protected Next.js workspace. The worker still prints one placeholder message and exits. Liveness and API status work offline. Readiness requires a PostgreSQL connection.
 
 ## Run from the repository root in Fish
 
@@ -16,7 +16,6 @@ Install the locked dependencies, generate Prisma Client and compile the database
 ```fish
 pnpm install --frozen-lockfile
 pnpm db:generate
-pnpm dev
 ```
 
 Use `pnpm dev:web`, `pnpm dev:api` or `pnpm dev:worker` individually. Run `pnpm format` to rewrite formatting. Run `pnpm verify` to check formatting, lint, types, tests and all four builds. Each step is also available separately as `format:check`, `lint`, `typecheck`, `test` and `build` with pnpm.
@@ -50,13 +49,14 @@ After install and generation, use a running Docker engine and Compose plugin. On
 if not test -e .env
     node -e "const fs=require('node:fs'); fs.writeFileSync('.env',fs.readFileSync('.env.example','utf8').replace('POSTGRES_PASSWORD=', 'POSTGRES_PASSWORD='+crypto.randomUUID()),{flag:'wx',mode:0o600})"
 end
+pnpm auth:secret
 pnpm infra:check
 pnpm infra:up
 docker compose ps
 pnpm db:validate
 pnpm db:migrate
 pnpm db:status
-pnpm dev:api
+pnpm dev
 ```
 
 In another Fish terminal run `curl -i http://127.0.0.1:4000/ready`. A 200 proves that PostgreSQL answered SELECT 1. Check migration currency separately with `pnpm db:status`. Redis is optional here. To run just PostgreSQL use `docker compose up -d --wait postgres` instead of infra:up.
@@ -78,6 +78,27 @@ The API and Prisma commands reuse the root POSTGRES_USER, POSTGRES_PASSWORD, POS
 The database suite generates its own credentials and database name and uses a random loopback port with memory-backed storage. It does not reset the selected development database. See the [Phase 2 lesson](docs/learning/phase-02-database.md) and [schema decision](docs/decisions/0004-postgresql.md).
 
 Use `pnpm infra:down` to stop and remove containers while retaining the named volumes. PostgreSQL initializes its password on first volume creation. Editing .env later does not rotate it. Host ports default to 5432 and 6379 on loopback. Redis has no authentication here. Use only on a trusted development machine. Other local processes and containers on the same network can reach it.
+
+## Authentication
+
+From a fresh checkout follow the install and local PostgreSQL blocks above in order. The auth:secret script appends a random secret to the existing root .env only when the setting is absent and restricts permissions to the owner. Never expose this file or put secrets in public variables. If the setting already exists but is blank, remove just that blank line first. Restart the API after configuration changes. Existing local installations need pnpm auth:secret, pnpm db:generate and pnpm db:migrate before signing in.
+
+Visit [signup](http://127.0.0.1:3000/signup), enter a fictional name and email plus a unique 12–128 character password, then [sign in](http://127.0.0.1:3000/login). Both existing and new addresses receive the same registration flow. Refresh [the dashboard](http://127.0.0.1:3000/dashboard), open Account and try both sign-out actions using two browser profiles. Email verification and password recovery delivery are deferred. No provider subscription is required.
+
+Use 127.0.0.1 consistently. WEB_ORIGIN is http://127.0.0.1:3000 and BETTER_AUTH_URL is http://127.0.0.1:4000. The web client defaults to the latter. If you change the API origin, set NEXT_PUBLIC_API_URL in apps/web/.env.local or export it before running Next. Only this public origin belongs in the web environment. Production requires HTTPS origins and an independently provisioned BETTER_AUTH_SECRET. Without a database or secret, private endpoints return 503. Health and status are still public.
+
+### Optional Google login
+
+1. In [Google Cloud Console](https://console.cloud.google.com/) choose a project. Under Google Auth Platform configure Branding with the app name and support email, Audience and test users if in testing mode. In Data Access use only openid, email and profile.
+2. Under Clients create an OAuth client of type Web application. The authorized JavaScript origin for this frontend is `http://127.0.0.1:3000`. The server handles the code exchange. The exact authorized redirect URI is `http://127.0.0.1:4000/api/auth/callback/google`. Use no trailing slash.
+3. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET only to the root .env. Restart Express and reload the page. A missing pair hides Google. No Cloud settings are configured automatically.
+4. Use a Google test identity whose address is absent locally. Test consent, cancellation, logout and returning sign-in. Existing email accounts cannot be implicitly linked. For deployment register corresponding HTTPS origins and callback separately. See [Better Auth Google](https://better-auth.com/docs/authentication/google) and [Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect).
+
+### Auth verification
+
+Run pnpm test:auth for isolated auth integration tests. pnpm test:db includes these, the Phase 2 suite and a populated upgrade. pnpm verify:full adds the regular tests and builds. Run pnpm test:browser separately with Docker available and ports 3000 and 4000 free. It uses the installed Brave at /opt/brave-bin/brave when present, otherwise Playwright Chromium. To select another installed Chromium browser use `env BROWSER_EXECUTABLE=/path/to/chromium pnpm test:browser`. The browser test uses a fictional account, blocks nonlocal page requests and saves PNGs under `.tools/screenshots/phase-03/` for login, signup and dashboard at widths 1440, 1280 and 390. The folder is ignored by Git. Do not reuse test data in shared environments.
+
+See the [authentication lesson](docs/learning/phase-03-authentication.md) and [decision 0005](docs/decisions/0005-authentication.md).
 
 ## Project guide
 

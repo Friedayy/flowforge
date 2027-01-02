@@ -1,3 +1,4 @@
+import { createAuth } from './auth/service.ts';
 import { createDatabase } from '@flowforge/database';
 import { createServer } from 'node:http';
 import { pino } from 'pino';
@@ -10,7 +11,13 @@ export function startServer(config: Config) {
   const database = config.DATABASE_URL
     ? createDatabase(config.DATABASE_URL)
     : undefined;
-  const server = createServer(createApp(config, logger, database?.check));
+  const auth =
+    database &&
+    config.BETTER_AUTH_SECRET &&
+    (config.NODE_ENV !== 'production' || config.BETTER_AUTH_URL)
+      ? createAuth(config, database.client)
+      : undefined;
+  const server = createServer(createApp(config, logger, database?.check, auth));
   let closing = false;
 
   function shutdown(signal: NodeJS.Signals) {

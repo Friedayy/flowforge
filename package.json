@@ -29,14 +29,18 @@
     "db:studio": "pnpm --filter @flowforge/database run studio",
     "db:seed": "pnpm --filter @flowforge/database run seed",
     "test:db": "pnpm db:generate && pnpm --filter @flowforge/database run integration",
-    "verify:full": "pnpm verify && pnpm --filter @flowforge/database run integration"
+    "verify:full": "pnpm verify && pnpm --filter @flowforge/database run integration",
+    "auth:secret": "node scripts/auth-secret.mjs",
+    "test:auth": "pnpm db:generate && node --test apps/api/tests/auth.integration.mjs",
+    "test:browser": "pnpm db:generate && pnpm --filter @flowforge/web build && node --test tests/auth.browser.mjs"
   },
   "devDependencies": {
+    "@next/eslint-plugin-next": "16.5.3",
     "@types/node": "26.6.12",
     "eslint": "10.17.0",
+    "playwright": "1.66.1",
     "prettier": "3.10.3",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.79.0",
-    "@next/eslint-plugin-next": "16.5.3"
+    "typescript-eslint": "8.79.0"
   }
 }

@@ -35,3 +35,15 @@ Practice the [15 questions, follow-ups and exercise](learning/phase-01-backend.m
 **Resume bullet.** Implemented a PostgreSQL and Prisma persistence foundation with protected JSONB snapshots, connection pooling, migration replay and 13 isolated database integration tests.
 
 Practice the [Phase 2 questions and exercise](learning/phase-02-database.md#interview-practice). Explain separately what a foreign key, a database trigger and an authorization check guarantee.
+
+## Phase 3
+
+**Plain English.** The browser signs in through Express. An HTTP-only cookie lets it return without knowing the session token. The server checks who owns a private workflow.
+
+**Technical summary.** Better Auth uses the existing Prisma client and PostgreSQL session records. The Express boundary limits public auth methods, enforces origins, removes JSON token fields and injects authenticated identity. Playwright checks the real browser flow against disposable PostgreSQL.
+
+**Interview pitch.** “I chose a database lookup for each protected request so revocation takes effect immediately. I tested two users with independent sessions and verified that supplying another owner's ID did not affect an owner-scoped Prisma lookup. I also replayed the authentication migration on existing workflow data.”
+
+**Resume bullet.** Built email authentication and session revocation with Better Auth, Express and PostgreSQL, verified cross-user isolation, and automated browser testing for a responsive Next.js dashboard.
+
+Practice the [Phase 3 interview questions](learning/phase-03-authentication.md#interview-practice). Live Google consent still requires provider credentials.

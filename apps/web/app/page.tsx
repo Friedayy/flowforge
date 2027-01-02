@@ -1,19 +1,10 @@
-function Mark() {
-  return (
-    <svg viewBox="0 0 40 40" aria-hidden="true" fill="currentColor">
-      <path d="M3 7h34l-7 8H3zM3 19h23l-7 8H3zM3 31h12l-7 7H3z" />
-    </svg>
-  );
-}
-
+import Link from 'next/link';
+import { Mark, Brand } from './brand';
 export default function Home() {
   return (
     <>
       <header>
-        <div className="brand">
-          <Mark />
-          FlowForge
-        </div>
+        <Brand />
         <span className="status">Frontend running</span>
       </header>
       <main>
@@ -36,9 +27,15 @@ export default function Home() {
               </svg>
             </div>
           </div>
-          <p className="phase">Phase 00 &nbsp;/&nbsp; Foundation</p>
+          <p className="phase">Workflow automation</p>
           <h1>FlowForge</h1>
-          <p className="intro">Your local development frontend is running.</p>
+          <p className="intro">Your visual workflow workspace.</p>
+          <div className="landing-links">
+            <Link className="primary" href="/login">
+              Sign in
+            </Link>
+            <Link href="/signup">Create account</Link>
+          </div>
         </section>
       </main>
       <footer>

@@ -38,3 +38,13 @@
 - **Transaction** is a unit of work committed together or rolled back.
 - **Connection pool** reuses a bounded set of database connections.
 - **Idempotent seed** leaves the same example data after repeated successful runs.
+- **Authentication** establishes who made a request. **Authorization** decides which action that identity may take.
+- **Session** is a server record associating a signed-in browser with a user until expiry or revocation.
+- **HttpOnly** prevents scripts from reading a cookie through document.cookie. The browser can still send it.
+- **SameSite** controls when a cookie may accompany requests across sites.
+- **CSRF** means tricking a browser into sending an unwanted authenticated operation.
+- **Salt** is a random per-password value used by a password hashing algorithm.
+- **OAuth 2.0** delegates limited access. **OpenID Connect** adds standardized identity information.
+- **Scope** identifies access requested from an OAuth provider.
+- **Account linking** associates another sign-in method with an existing user.
+- **Owner-scoped query** includes the authenticated user's ID in the resource lookup.

@@ -1,8 +1,29 @@
 # FlowForge progress
 
+## 2027-01-02 • Phase 3 authentication and authorization
+
+Phase 3 implementation complete. Live Google consent remains unverified. Wait for explicit Phase 4 instruction.
+
+### Implemented
+
+- Better Auth 1.7.32 in Express and the React client in Next.js. Official Prisma adapter reuses the existing client. Email registration, login, current and all-device sign-out, rolling database sessions, /api/v1/me, a typed session boundary and owner-scoped workflow lookup. No public workflow endpoints.
+- Optional Google provider with fixed callback destinations and automatic linking disabled. Server-only secret added to the ignored root .env with owner-only permissions. No Google keys supplied or created. Email verification and recovery delivery deferred.
+- Login, signup and minimal dashboard with real profile, account navigation and reduced-motion support. [ADR 0005](decisions/0005-authentication.md) and [Phase 3 lesson](learning/phase-03-authentication.md) explain boundaries, configuration and tests.
+
+### Verification
+
+- Initial branch main clean at c829110. No running Compose services. Inspected the separately generated auth schema against Phase 2. The comparison CLI warned about its missing runtime base URL, which is supplied in the real service. No existing users, collisions, workflows or versions in development.
+- Additive migration 20270102000000_auth applied after SQL review and isolated replay. Verified both migration records, original trigger and unchanged zero application row counts. Populated Phase 2 upgrade tested separately with fictional data. Restored stopped Compose state with both volumes retained.
+- Frozen install, Prisma validation and generation, pnpm verify (38 regular tests, four type checks and builds), pnpm test:auth (15), pnpm test:db (29 including authentication) passed. pnpm verify:full passed 67 tests with zero failures or skips. Playwright and local Brave passed a separate real-browser journey against an isolated PostgreSQL container. Fixed an initial ambiguous alert selector by targeting the form. Nine local captures in .tools/screenshots/phase-03/ at 1440×900, 1280×800 and 390×844.
+- The browser exercised real signup, credential errors, login, loading, HTTP-only cookies, profile refresh, keyboard password toggle, account view, both logout paths, protected navigation, reduced motion, no horizontal overflow and the Google error display. No external Google login or mail delivery was attempted. Local ZIP verified at .tools/screenshots/flowforge-phase-03.zip.
+
+### Remaining work
+
+Manual Google setup and verification require the owner's provider project. Native mail callbacks, a delivery provider and abuse controls are needed before enabling verification or password recovery. Review HTTPS, proxy trust, distributed limits and least-privilege roles before deployment. The dashboard remains a small authenticated shell. Next is the broader Phase 4 frontend foundation.
+
 ## 2027-01-01 • Phase 2 database foundation
 
-Phase 2 complete. Stop until the owner requests Phase 3.
+Phase 2 complete.
 
 ### Implemented
 
@@ -20,7 +41,7 @@ Phase 2 complete. Stop until the owner requests Phase 3.
 
 ### Limitations and next step
 
-A reachable database can still have missing migrations. The JSONB guard checks structure only. Direct URL overrides currently exclude query options and fragments. Plan least-privilege deployment roles, archive policy, pool tuning and migration checks before deployment. Studio UI has not been manually exercised. On explicit instruction, compare the installed Better Auth schema to User and add authentication and authorization in Phase 3.
+A reachable database can still have missing migrations. The JSONB guard checks structure only. Direct URL overrides currently exclude query options and fragments. Plan least-privilege deployment roles, archive policy, pool tuning and migration checks before deployment. Studio UI has not been manually exercised.
 
 ## 2026-12-31 • Phase 1 Express foundation
 
